@@ -33,14 +33,15 @@ jobs:
           tar -xOf dist/bovinphang-jumpserver-agent-cli-${GITHUB_REF_NAME#v}.tgz package/checksums.txt | cmp - dist/checksums.txt
           node scripts/smoke-release.js dist
           cd dist
-          sha256sum *.zip *.tar.gz *.tgz checksums.txt > ../manifest
+          sha256sum -c npm-sha256.txt
+          sha256sum *.zip *.tar.gz checksums.txt > ../manifest
           cat ../manifest
       - name: 创建草稿，回读校验后发布
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh release create $GITHUB_REF_NAME --verify-tag --draft --title "JumpServer Agent CLI $GITHUB_REF_NAME" --notes '新增 jsa ssh trust 和初始化指纹核实，增强 doctor 网关诊断。单账号资产可直接使用 UUID，修复账号别名、连续巡检限流、参数校验与超时处理。支持 Windows、macOS、Linux 的 x64 和 ARM64。本版未签名及公证，请核对 checksums.txt 中的 SHA-256。npm 安装命令为 npm install -g @bovinphang/jumpserver-agent-cli@1.2.0。' dist/*.zip dist/*.tar.gz dist/*.tgz dist/checksums.txt
+          gh release create $GITHUB_REF_NAME --verify-tag --draft --title "JumpServer Agent CLI $GITHUB_REF_NAME" --notes "本版精简下载附件。Windows 请下载 .zip，macOS 和 Linux 请下载 .tar.gz，各支持 x64 和 ARM64。二进制未签名及公证，请按 checksums.txt 核对 SHA-256。npm 主包和六个平台包继续通过 npm 分发。待 npm 发布后可运行 npm install -g @bovinphang/jumpserver-agent-cli@${GITHUB_REF_NAME#v}。" dist/*.zip dist/*.tar.gz dist/checksums.txt
           gh release download $GITHUB_REF_NAME -D draft
           (cd draft && sha256sum -c ../manifest)
           test "$(gh api repos/$GH_REPO/git/ref/tags/$GITHUB_REF_NAME --jq .object.sha)" = "$SHA"

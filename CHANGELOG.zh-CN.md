@@ -7,6 +7,11 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [1.2.1] - 2026-12-28
+
+- GitHub Releases 提供六个平台的独立程序和 `checksums.txt`。npm 主包和六个平台包继续通过 npm 分发，安装方式不变。
+- 二进制未签名及公证。请使用 `checksums.txt` 校验独立下载的归档。
+
 ## [1.2.0] - 2026-12-25
 
 - 新增 `jsa ssh trust`。初始化可在核实指纹后保存 SSH 主机公钥和 HTTPS 证书指纹，`doctor` 可检查网关记录。
