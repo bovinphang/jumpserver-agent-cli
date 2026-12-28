@@ -37,12 +37,13 @@ func (a *app) operations(root *cobra.Command) {
 		})
 		c.Hidden = op == "serve"
 	}
-	s := group("sessions", "连接或断开资产")
+	s := group("session", "连接或断开资产")
 	a.add(s, "list", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return a.call(daemon.Request{Op: "sessions"}) })
 	for name, op := range map[string]string{"status": "session", "connect": "connect", "disconnect": "disconnect"} {
 		a.add(s, name+" <资产>", cobra.ExactArgs(1), func(_ *cobra.Command, x []string) daemon.Result { return a.call(daemon.Request{Op: op, Asset: x[0]}) })
 	}
-	t := group("tasks", "查询、接手或取消任务")
+	t := group("task", "查询、接手或取消任务")
+	a.add(t, "verify <任务ID>", cobra.ExactArgs(1), func(_ *cobra.Command, x []string) daemon.Result { return a.verify(x[0]) })
 	a.add(t, "list", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return a.call(daemon.Request{Op: "tasks"}) })
 	for name, op := range map[string]string{"status": "tasks", "cancel": "cancel", "resume": "resume", "logs": "logs"} {
 		a.add(t, name+" <任务ID>", cobra.ExactArgs(1), func(_ *cobra.Command, x []string) daemon.Result {
@@ -188,8 +189,8 @@ func (a *app) operations(root *cobra.Command) {
 	})
 	exec.Short = "提交授权命令或脚本"
 	f := exec.Flags()
-	f.StringVar(&command, "command", "", "命令文本")
-	f.StringVar(&path, "script", "", "本地脚本路径")
+	f.StringVarP(&command, "command", "c", "", "命令文本")
+	f.StringVarP(&path, "script", "f", "", "本地脚本路径")
 	f.StringVar(&script, "script-text", "", "脚本文本")
 	f.BoolVar(&sudo, "sudo", false, "非交互提权")
 	exec.MarkFlagsMutuallyExclusive("command", "script", "script-text")

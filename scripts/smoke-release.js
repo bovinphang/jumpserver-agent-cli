@@ -15,7 +15,7 @@ function smoke(dir) {
   const env = { ...process.env, JSA_RELEASE_DIR: dir, JSA_INSTALL_DIR: path.join(tmp, 'local bin') }
   const opt = { env, cwd: tmp, encoding: 'utf8', stdio: 'pipe' }
   function check(command, args = []) {
-    assert.equal(execFileSync(command, [...args, 'version'], opt).trim(), 'jsa ' + version)
+    assert.equal(execFileSync(command, [...args, '--version'], opt).trim(), 'jsa ' + version)
   }
   try {
     fs.copyFileSync(path.join(dir, asset(version)), path.join(tmp, asset(version)))

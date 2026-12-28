@@ -93,7 +93,7 @@ func (s *server) prompt(j *job, k string) (string, error) {
 		j.answer = ch
 	}
 	j.mu.Unlock()
-	r := Result{Status: "pending", Code: code, Message: "请在本机验证，使用 jsa tasks status 查看进度", Meta: map[string]any{"task_id": j.id, "retryable": false, "next_action": "wait_for_verification"}}
+	r := Result{Status: "pending", Code: code, Message: "请在本机验证，使用 jsa task status 查看进度", Meta: map[string]any{"task_id": j.id, "retryable": false, "next_action": "wait_for_verification"}}
 	if k == "pending_approval" {
 		r.Message = "请在 JumpServer 完成审批"
 		r.Meta["next_action"] = "wait_for_approval"

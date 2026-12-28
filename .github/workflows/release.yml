@@ -67,7 +67,7 @@ jobs:
       - run: node scripts/smoke-release.js dist
 
   publish:
-    if: github.event_name == 'push' && github.ref == 'refs/tags/v1.2.1'
+    if: github.event_name == 'push' && github.ref == 'refs/tags/v2.0.0'
     needs: smoke
     permissions:
       contents: write

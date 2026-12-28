@@ -108,7 +108,7 @@ func latest(ctx context.Context, ch string) (string, error) {
 }
 
 func verify(ctx context.Context, path, v string) error {
-	got, e := output(ctx, path, "version")
+	got, e := output(ctx, path, "--version")
 	if e != nil || strings.TrimPrefix(got, "jsa ") != v {
 		return fmt.Errorf("新版验证失败，期望 %s，实际 %q", v, got)
 	}
@@ -167,7 +167,7 @@ func Run(ctx context.Context, r *Report, check, force bool) (string, error) {
 			e = verify(ctx, path, r.Latest)
 		}
 		if e != nil {
-			return "", fmt.Errorf("%s 升级未确认: %w，请执行 jsa version 检查，恢复命令 %s install -g %s@%s", pm, e, pm, pkg, r.Current)
+			return "", fmt.Errorf("%s 升级未确认: %w，请执行 jsa --version 检查，恢复命令 %s install -g %s@%s", pm, e, pm, pkg, r.Current)
 		}
 	default:
 		return "", fmt.Errorf("无法确认全局安装来源，请通过原渠道升级")

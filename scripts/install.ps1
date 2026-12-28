@@ -42,7 +42,7 @@ try {
     tar.exe -xf $file -C $tmp jsa.exe
     if ($LASTEXITCODE) { throw 'Extraction failed' }
     $candidate = Join-Path $tmp 'jsa.exe'
-    $actual = & $candidate version
+    $actual = & $candidate --version
     if ($LASTEXITCODE -or "$actual" -cne "jsa $Version") { throw 'Version mismatch' }
     & $candidate doctor --check-storage | Out-Null
     if ($LASTEXITCODE) { throw 'Incompatible local data' }

@@ -58,18 +58,24 @@ func positional(prefix, value string) []string {
 	return append(strings.Fields(prefix), value)
 }
 
+// Keep the published MCP names stable while dispatching singular CLI paths.
+func toolPath(name string) string {
+	group, op, _ := strings.Cut(name, "_")
+	return strings.TrimSuffix(group, "s") + " " + op
+}
+
 func server(call invoke) *mcp.Server {
 	s := mcp.NewServer(&mcp.Implementation{Name: "jsa", Version: "1"}, nil)
 	for name, desc := range map[string]string{"auth_status": "查看登录状态", "assets_list": "列出资产", "sessions_list": "列出会话", "tasks_list": "列出任务"} {
-		registerTool(s, call, name, desc, func(struct{}) []string { return strings.Split(name, "_") })
+		registerTool(s, call, name, desc, func(struct{}) []string { return strings.Fields(toolPath(name)) })
 	}
 	for name, desc := range map[string]string{"assets_get": "查询资产", "sessions_connect": "连接资产", "sessions_disconnect": "断开资产连接"} {
-		registerTool(s, call, name, desc, func(in assetInput) []string { return positional(strings.ReplaceAll(name, "_", " "), in.Asset) })
+		registerTool(s, call, name, desc, func(in assetInput) []string { return positional(toolPath(name), in.Asset) })
 	}
 	for name, desc := range map[string]string{"tasks_status": "查询原任务，不重复执行", "tasks_cancel": "取消任务，无法撤销已执行的操作"} {
-		registerTool(s, call, name, desc, func(in taskInput) []string { return positional(strings.ReplaceAll(name, "_", " "), in.ID) })
+		registerTool(s, call, name, desc, func(in taskInput) []string { return positional(toolPath(name), in.ID) })
 	}
-	registerTool(s, call, "assets_search", "按关键字搜索资产", func(in keywordInput) []string { return positional("assets search", in.Keyword) })
+	registerTool(s, call, "assets_search", "按关键字搜索资产", func(in keywordInput) []string { return positional("asset search", in.Keyword) })
 	registerTool(s, call, "inspect", "执行预设只读巡检", func(in inspectInput) []string {
 		if in.Kind != "all" && !slices.Contains(inspect.Kinds, in.Kind) {
 			return nil

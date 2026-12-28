@@ -84,8 +84,19 @@ func TestMCP(t *testing.T) {
 	if err != nil || r.IsError || !slices.Equal(received, []string{"inspect", "disk", "web"}) || r.StructuredContent.(map[string]any)["code"] != "MFA_REQUIRED" {
 		t.Fatal(r, err, received)
 	}
+	for name, want := range map[string]string{
+		"jsa_assets_list": "asset list", "jsa_tasks_list": "task list",
+		"jsa_sessions_list": "session list", "jsa_auth_status": "auth status",
+	} {
+		if _, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: name, Arguments: map[string]any{}}); err != nil || strings.Join(received, " ") != want {
+			t.Fatal(name, err, received)
+		}
+	}
+	if _, err := cs.CallTool(ctx, &mcp.CallToolParams{Name: "jsa_assets_get", Arguments: map[string]any{"asset": "web"}}); err != nil || !slices.Equal(received, []string{"asset", "get", "web"}) {
+		t.Fatal(err, received)
+	}
 	_, err = cs.CallTool(ctx, &mcp.CallToolParams{Name: "jsa_assets_get", Arguments: map[string]any{"asset": "--config=x"}})
-	if len(received) != 3 {
+	if !slices.Equal(received, []string{"asset", "get", "web"}) {
 		t.Fatal("参数注入")
 	}
 }

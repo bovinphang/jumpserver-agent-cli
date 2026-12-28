@@ -17,11 +17,11 @@ cd jumpserver-agent-cli
 git remote add upstream https://github.com/bovinphang/jumpserver-agent-cli.git
 git switch -c fix/asset-sync
 go mod download
-go run ./cmd/jsa version
+go run ./cmd/jsa --version
 go run ./cmd/jsa --help
 ```
 
-源码运行应输出 `jsa dev`。调试本地二进制时，执行 `go build -o build/jsa ./cmd/jsa` 和 `./build/jsa version`。PowerShell 下执行 `go build -o build/jsa.exe ./cmd/jsa` 和 `.\build\jsa.exe version`。指定路径可以避免误用全局安装的版本。
+源码运行应输出 `jsa dev`。调试本地二进制时，执行 `go build -o build/jsa ./cmd/jsa` 和 `./build/jsa --version`。PowerShell 下执行 `go build -o build/jsa.exe ./cmd/jsa` 和 `.\build\jsa.exe --version`。指定路径可以避免误用全局安装的版本。
 
 当前 CLI 使用 Go 实现。npm 通过同版本的可选依赖分发原生程序。开发 Go 功能无需安装 npm 包或连接 JumpServer。
 
@@ -54,9 +54,9 @@ flowchart LR
 
 **加载配置**。从 `cli/root.go` 的 `--config` 跟到 `config.Load`。默认路径为 `~/.jsa/config.yaml`，`assets.yaml` 等关联文件与配置同目录。测试数据使用独立临时目录，避免覆盖个人资产清单。
 
-**同步资产**。经授权完成 API 登录后，`jsa assets sync` 通过 `app.call` 发送同步请求。守护进程获取资产，按 ID 保留已有 API 绑定，为缺失的绑定生成新值，保留非 API 条目后写回清单。测试时应覆盖重复同步和混合来源的清单。
+**同步资产**。经授权完成 API 登录后，`jsa asset sync` 通过 `app.call` 发送同步请求。守护进程获取资产，按 ID 保留已有 API 绑定，为缺失的绑定生成新值，保留非 API 条目后写回清单。测试时应覆盖重复同步和混合来源的清单。
 
-**会话与任务**。`jsa sessions list` 查询活动会话。调试任务时，从 `daemon.Call` 追踪到 [server.go](internal/daemon/server.go) 和 [state.go](internal/daemon/state.go)。会话描述连接，任务 ID 用于在验证和状态查询之间追踪同一次操作。
+**会话与任务**。`jsa session list` 查询活动会话。调试任务时，从 `daemon.Call` 追踪到 [server.go](internal/daemon/server.go) 和 [state.go](internal/daemon/state.go)。会话描述连接，任务 ID 用于在验证和状态查询之间追踪同一次操作。
 
 ```mermaid
 flowchart TD
@@ -68,7 +68,7 @@ flowchart TD
   C -->|否| G[返回结果或错误]
 ```
 
-遇到退出码 7 时保留任务 ID，按本机提示完成验证，或在可信终端执行 `jsa auth verify TASK_ID`，再用 `jsa tasks status TASK_ID` 查询。连接中断或结果未知时，禁止自动重试变更。
+遇到退出码 7 时保留任务 ID，按本机提示完成验证，或在可信终端执行 `jsa task verify TASK_ID`，再用 `jsa task status TASK_ID` 查询。连接中断或结果未知时，禁止自动重试变更。
 
 <a id="tests"></a>
 ## 测试与排错
@@ -119,5 +119,5 @@ npm test
 
 1. **准备**。确认授权、提交、标签、`package.json` 版本、双语变更日志、CI 和安全检查结果。在干净的检出目录执行 `goreleaser check` 和 `goreleaser release --snapshot --skip=publish`。快照不可用于 npm 正式发布。
 2. **验证候选包**。手动触发或推送 `v*` 标签会启动候选工作流。核对[归档校验](scripts/verify-release.js)、npm 打包和[试安装](scripts/smoke-release.js)，覆盖 Linux、macOS、Windows 的 amd64 与 arm64。缺少原生运行结果的平台标为未验证。
-3. **推送前核对发布条件**。当前只有推送 `v1.0.3` 才会在试安装通过后调用 GitHub 发布流程。新版本需复核两个工作流中的版本限制。标签移动或校验值不符时立即停止。披露未签名状态，核对草稿附件，发布后重新下载验证。
+3. **推送前核对发布条件**。当前只有推送 `v2.0.0` 才会在试安装通过后调用 GitHub 发布流程。新版本需复核两个工作流中的版本限制。标签移动或校验值不符时立即停止。披露未签名状态，核对草稿附件，发布后重新下载验证。
 4. **单独发布 npm**。GitHub 发布复核并获得授权后，先发布六个平台包并核对完整性，再发布主包。beta/rc 使用 `next`，稳定版使用 `latest`。失败时仅重试同一份已核验的包，不重新构建或覆盖已有版本。

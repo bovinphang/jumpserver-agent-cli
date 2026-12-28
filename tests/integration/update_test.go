@@ -98,17 +98,17 @@ func init(){client.Transport=localRelease{}}
 		}
 		return string(bytes.TrimSpace(out))
 	}
-	run(true, "skills", "install", "--client", "codex", "--apply")
+	run(true, "skill", "install", "--client", "codex", "--apply")
 	run(true, "update", "--check", "--json")
 	manifest := filepath.Join(dir, "checksums.txt")
 	write(manifest, []byte("invalid  "+asset))
 	run(false, "update", "--json")
-	if run(true, "version") != "jsa 1.0.0" {
+	if run(true, "--version") != "jsa 1.0.0" {
 		t.Fatal("错误校验值导致旧版被替换")
 	}
 	write(manifest, []byte(fmt.Sprintf("%x  %s", sha256.Sum256(archive.Bytes()), asset)))
 	out := run(true, "update", "--skills-layout", "suite", "--json")
-	if !json.Valid([]byte(out)) || run(true, "version") != "jsa 1.1.0" {
+	if !json.Valid([]byte(out)) || run(true, "--version") != "jsa 1.1.0" {
 		t.Fatal(out)
 	}
 	suite := filepath.Join(dir, ".agents", "skills", "jsa-suite", "SKILL.md")
@@ -121,7 +121,7 @@ func init(){client.Transport=localRelease{}}
 	must(f.Close())
 	run(true, "update", "--json")
 	run(true, "update", "--force", "--skills-layout", "separate", "--json")
-	if run(true, "version") != "jsa 1.1.0" {
+	if run(true, "--version") != "jsa 1.1.0" {
 		t.Fatal("强制更新版本不符")
 	}
 }

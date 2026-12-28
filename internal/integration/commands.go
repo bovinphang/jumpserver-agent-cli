@@ -11,8 +11,8 @@ import (
 )
 
 func Register(root *cobra.Command, call invoke) {
-	for _, kind := range []string{"skills", "mcp"} {
-		group := &cobra.Command{Use: kind, Short: "管理 Agent 接入"}
+	for name, kind := range map[string]string{"skill": "skills", "mcp": "mcp"} {
+		group := &cobra.Command{Use: name}
 		root.AddCommand(group)
 		ops := []string{"list", "install", "update", "uninstall"}
 		if kind == "mcp" {
@@ -24,7 +24,7 @@ func Register(root *cobra.Command, call invoke) {
 		for _, op := range ops {
 			var client, agent string
 			var apply bool
-			cmd := &cobra.Command{Use: op, Short: "查看状态或预览改动，使用 --apply 写入", Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+			cmd := &cobra.Command{Use: op, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
 				if client != "" && agent != "" && client != agent {
 					return errors.New("--client 与 --agent 不一致")
 				}

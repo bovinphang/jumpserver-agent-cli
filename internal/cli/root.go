@@ -43,14 +43,25 @@ func clean(s string) string {
 }
 func (a *app) root() *cobra.Command {
 	r := &cobra.Command{Use: "jsa", Short: "JumpServer 资产管理与系统巡检", SilenceUsage: true, SilenceErrors: true}
+	var version bool
+	r.Flags().BoolVarP(&version, "version", "v", false, "显示版本")
+	r.Args = cobra.NoArgs
+	r.RunE = func(cmd *cobra.Command, _ []string) error {
+		if !version {
+			return cmd.Help()
+		}
+		a.result = daemon.Success("jsa " + a.version)
+		return nil
+	}
 	f := r.PersistentFlags()
+	f.String("lang", "auto", "帮助语言 (auto, zh, en)")
 	f.StringVar(&a.path, "config", a.path, "配置文件路径")
-	f.BoolVar(&a.json, "json", a.json, "输出单个 JSON 结果")
+	f.BoolVarP(&a.json, "json", "j", a.json, "输出单个 JSON 结果")
 	f.BoolVar(&a.verbose, "verbose", false, "显示诊断")
-	f.BoolVar(&a.quiet, "quiet", false, "精简输出")
+	f.BoolVarP(&a.quiet, "quiet", "q", false, "精简输出")
 	f.BoolVar(&a.nonInteractive, "non-interactive", a.agent, "禁止终端交互")
 	f.BoolVar(&a.noColor, "no-color", false, "纯文本输出")
-	f.DurationVar(&a.timeout, "timeout", 0, "本次调用的等待上限")
+	f.DurationVarP(&a.timeout, "timeout", "t", 0, "本次调用的等待上限")
 	r.PersistentPreRunE = func(cmd *cobra.Command, _ []string) error {
 		if a.timeout < 0 {
 			return fmt.Errorf("超时必须为正值")
@@ -61,13 +72,10 @@ func (a *app) root() *cobra.Command {
 			a.ctx, a.cancel = context.WithTimeout(a.ctx, a.timeout)
 			cmd.SetContext(a.ctx)
 		}
-		if cmd.CommandPath() == "jsa update" {
+		if cmd.HasSubCommands() || cmd.Name() == "schema" || cmd.Name() == "help" || cmd.CommandPath() == "jsa update" {
 			return nil
 		}
 		a.cfg, e = config.Load(a.path)
-		if cmd.Name() == "version" || cmd.Name() == "schema" {
-			return nil
-		}
 		if e != nil {
 			return fmt.Errorf("读取配置失败，请检查 --config 文件")
 		}
@@ -78,7 +86,7 @@ func (a *app) root() *cobra.Command {
 		return nil
 	}
 	a.registerUpdate(r)
-	a.add(r, "version", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return daemon.Success("jsa " + a.version) }).Short = "显示版本"
+
 	a.add(r, "schema", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result {
 		var list []string
 		var walk func(*cobra.Command)
@@ -136,6 +144,7 @@ func (a *app) execute(args []string) (daemon.Result, string) {
 	// Cobra captures the output writer when creating shell completion commands.
 	root.InitDefaultCompletionCmd()
 	root.InitDefaultHelpCmd()
+	configureHelp(root)
 	help, _, _ := root.Find([]string{"help"})
 	help.Args = func(cmd *cobra.Command, args []string) error {
 		_, rest, err := cmd.Root().Find(args)
@@ -155,6 +164,11 @@ func (a *app) execute(args []string) (daemon.Result, string) {
 	}
 
 	cmd, e := root.ExecuteContextC(a.ctx)
+	// Cobra handles -h before validating arguments. A group takes no
+	// positional arguments, so leftover words indicate an unknown path.
+	if e == nil && cmd != nil && cmd.HasSubCommands() && cmd.Flags().Changed("help") {
+		e = cobra.NoArgs(cmd, cmd.Flags().Args())
+	}
 	if a.cancel != nil {
 		a.cancel()
 	}
@@ -165,17 +179,7 @@ func (a *app) execute(args []string) (daemon.Result, string) {
 	if e != nil {
 		// Cobra can reject unknown commands before binding persistent flags.
 		if !root.PersistentFlags().Changed("json") {
-			for _, arg := range args {
-				if arg == "--" {
-					break
-				}
-				if arg == "--json" || arg == "--json=true" {
-					a.json = true
-				}
-				if arg == "--json=false" {
-					a.json = false
-				}
-			}
+			a.json = jsonOnParseError(root, cmd, args, a.json)
 		}
 		return daemon.Fail("INVALID_CONFIG", clean(e.Error())), ""
 	}
@@ -189,6 +193,41 @@ func (a *app) execute(args []string) (daemon.Result, string) {
 	}
 	return daemon.Success(out.String()), out.String()
 }
+
+// Respect option values and the end-of-options marker even when parsing
+// failed before Cobra reached the output flag.
+func jsonOnParseError(root, cmd *cobra.Command, args []string, enabled bool) bool {
+	if cmd == nil {
+		cmd = root
+	}
+	for i := 0; i < len(args); i++ {
+		arg := args[i]
+		switch arg {
+		case "--":
+			return enabled
+		case "--json", "--json=true", "-j", "-j=true":
+			enabled = true
+		case "--json=false", "-j=false":
+			enabled = false
+		default:
+			if strings.HasPrefix(arg, "--") {
+				if f := cmd.Flag(arg[2:]); f != nil && f.NoOptDefVal == "" {
+					i++
+				}
+			} else if len(arg) == 2 && arg[0] == '-' {
+				f := cmd.Flags().ShorthandLookup(arg[1:])
+				if f == nil {
+					f = root.PersistentFlags().ShorthandLookup(arg[1:])
+				}
+				if f != nil && f.NoOptDefVal == "" {
+					i++
+				}
+			}
+		}
+	}
+	return enabled
+}
+
 func Run(ctx context.Context, args []string, version string, out, err io.Writer) int {
 	a := &app{ctx: ctx, version: version, err: err}
 	res, raw := a.execute(args)
@@ -202,7 +241,7 @@ func Run(ctx context.Context, args []string, version string, out, err io.Writer)
 		}
 		fmt.Fprintln(err, clean(res.Code+": "+res.Message))
 		if id, ok := res.Meta["task_id"]; ok {
-			fmt.Fprintln(err, "jsa tasks status", id)
+			fmt.Fprintln(err, "jsa task status", id)
 		}
 	} else if res.Data != nil {
 		if s, ok := res.Data.(string); ok {

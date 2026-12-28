@@ -199,7 +199,7 @@ func (v Inventory) Find(id string) (remote.Asset, error) {
 	case 1:
 		return accounts[0], nil
 	default:
-		return remote.Asset{}, errors.New("该资产有多个授权账号，请运行 jsa assets search 查询并使用完整的 资产ID:账号名称")
+		return remote.Asset{}, errors.New("该资产有多个授权账号，请运行 jsa asset search 查询并使用完整的 资产ID:账号名称")
 	}
 	if len(m) != 1 {
 		return remote.Asset{}, errors.New("资产不存在或重名，请使用唯一 ID")

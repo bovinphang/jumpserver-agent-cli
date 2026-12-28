@@ -75,13 +75,13 @@ func TestCommandSurface(t *testing.T) {
 func TestParameterErrors(t *testing.T) {
 	home := t.TempDir()
 	for _, args := range [][]string{
-		{"unknown"}, {"help", "missing"}, {"help", "assets", "unknown"}, {"assets", "unknown"}, {"completion", "unknown"}, {"version", "extra"},
-		{"tasks", "status", ""}, {"policy", "set", "a", "invalid"}, {"inspect", "all", "a", "--service="},
+		{"unknown"}, {"help", "missing"}, {"help", "asset", "unknown"}, {"asset", "unknown"}, {"completion", "unknown"}, {"--version", "extra"},
+		{"task", "status", ""}, {"policy", "set", "a", "invalid"}, {"inspect", "all", "a", "--service="},
 		{"inspect", "service", "a"}, {"init", "--gateway", "host", "--ssh-auth", "agent"},
 		{"init", "--gateway", "h", "--ssh", "ssh x@h"}, {"init", "--port", "22", "--ssh", "ssh x@h"},
 		{"update", "--check", "--force", "--sync-only"}, {"update", "--skills-layout=", "--sync-only"},
 		{"exec", "a", "--script-text", "   "}, {"exec", "a", "--script", "missing"}, {"exec", "a"},
-		{"version", "--timeout", "-1s"}, {"version", "--timeout", "x"}, {"assets", "get"},
+		{"--version", "--timeout", "-1s"}, {"--version", "--timeout", "x"}, {"asset", "get"},
 		{"mcp", "install", "--agent", "codex", "--client", "cursor"},
 	} {
 		var out, stderr bytes.Buffer
@@ -99,10 +99,10 @@ func TestClientCommands(t *testing.T) {
 	t.Setenv("CODEX_HOME", filepath.Join(home, ".codex"))
 	run := inventoryRunner(t)
 	for _, client := range []string{"codex", "claude", "cursor", "openclaw"} {
-		for _, group := range []string{"skills", "mcp"} {
+		for _, group := range []string{"skill", "mcp"} {
 			run(0, group, "install", "--client", client)
 			run(0, group, "install", "--agent", client, "--apply")
-			if group == "skills" {
+			if group == "skill" {
 				run(0, group, "list", "--agent", client)
 				run(0, group, "update", "--client", client, "--apply")
 			} else {
@@ -125,13 +125,13 @@ func TestOutputAndCompletion(t *testing.T) {
 	}
 	var out, err bytes.Buffer
 	run := func(args ...string) int { out.Reset(); err.Reset(); return Run(t.Context(), args, "test", &out, &err) }
-	if run("assets", "add", "a", "--address", "10.0.0.1", "--account", "demo", "--auth", "password", "--route", "route") != 0 {
+	if run("asset", "add", "a", "--address", "10.0.0.1", "--account", "demo", "--auth", "password", "--route", "route") != 0 {
 		t.Fatal(err.String())
 	}
-	if run("assets", "edit", "a", "--name", "demo", "--account", "ops", "--tags", "one,two", "--route", "other") != 0 {
+	if run("asset", "edit", "a", "--name", "demo", "--account", "ops", "--tags", "one,two", "--route", "other") != 0 {
 		t.Fatal(err.String())
 	}
-	if run("assets", "list", "--verbose", "--quiet", "--no-color") != 0 || strings.TrimSpace(out.String()) != "a" || !strings.Contains(err.String(), "exit 0") {
+	if run("asset", "list", "--verbose", "--quiet", "--no-color") != 0 || strings.TrimSpace(out.String()) != "a" || !strings.Contains(err.String(), "exit 0") {
 		t.Fatal(out.String(), err.String())
 	}
 	ctx, cancel := context.WithDeadline(t.Context(), time.Now().Add(-time.Second))
@@ -141,12 +141,12 @@ func TestOutputAndCompletion(t *testing.T) {
 	}
 	a := &app{ctx: t.Context(), err: io.Discard}
 	before := time.Now()
-	res, _ := a.execute([]string{"version", "--timeout", "2s"})
+	res, _ := a.execute([]string{"--version", "--timeout", "2s"})
 	deadline, ok := a.ctx.Deadline()
 	if !res.OK || !ok || deadline.Before(before.Add(2*time.Second)) || deadline.After(time.Now().Add(2*time.Second)) {
 		t.Fatal("调用截止时间未生效")
 	}
-	if run("help", "assets") != 0 || !strings.Contains(out.String(), "search") {
+	if run("help", "asset") != 0 || !strings.Contains(out.String(), "search") {
 		t.Fatal(out.String())
 	}
 }

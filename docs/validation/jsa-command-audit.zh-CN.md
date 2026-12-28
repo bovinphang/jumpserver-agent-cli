@@ -1,8 +1,14 @@
 # jsa 命令与参数验证报告
 
-Windows PowerShell 本地开发版。Cobra 注册树共有 57 个公开命令和 1 个隐藏命令。58 个入口的帮助、未知选项及参数解析检查全部通过。7 个全局选项，合计 59 个局部选项注册位置（去重后 29 个，含内部选项）。帮助开关单独验证。
+当前命令树包含 17 个顶层入口和 56 个公开叶子命令。根选项 `-v / --version` 单独验证。短选项包括 `-h`、`-j`、`-q`、`-t` 和 exec 专用的 `-c`、`-f`。
 
-## 验证结论
+## 当前版本的验证范围
+
+- `internal/cli/help_test.go` 遍历公开命令的中英文帮助，检查命令数量、语言优先级、配置损坏、版本 JSON、旧路径拒绝和补全候选。
+- `internal/integration/integration_test.go` 保留客户端使用的 MCP 工具名，核对转发给 CLI 的单数路径。
+- Windows amd64 运行离线验收、安装、升级及 npm 包冒烟测试。其余五个目标只做交叉编译与归档校验。未运行真实资产巡检。
+
+## 历史验证结论（改名前）
 
 - `go vet ./...`、Windows 构建、`go test -count=1 -v ./...` 通过。40 个顶层测试通过，默认跳过的真实环境测试单独执行通过。Node 安装测试 3 项通过。
 - 真实环境仅对指定单台资产执行预设只读查询。系统、CPU、内存、磁盘、网络、服务、综合巡检和带服务的综合巡检共 8 组通过。综合结果分别包含 5 和 6 项。
@@ -23,23 +29,22 @@ Windows PowerShell 本地开发版。Cobra 注册树共有 57 个公开命令和
 
 ## 覆盖清单
 
-每行均验证命令帮助和未知选项。全局选项包括 `--config`、`--json`、`--verbose`、`--quiet`、`--non-interactive`、`--no-color`、`--timeout`。逐项检查参数类型解析，有位置参数校验器时测试最少参数数量及缺参。第三列是该命令或所在模块的场景证据，包含预期拒绝路径。内部 `--sync-only` 用于更新流程。
+每行均验证命令帮助和未知选项。全局选项包括 `--lang`、`--config`、`--json`、`--verbose`、`--quiet`、`--non-interactive`、`--no-color`、`--timeout`。逐项检查参数类型解析，有位置参数校验器时测试最少参数数量及缺参。第三列是该命令或所在模块的场景证据，包含预期拒绝路径。内部 `--sync-only` 用于更新流程。
 
 | 命令与位置参数 | 局部选项 | 场景 |
 |---|---|---|
-| `jsa assets add <ID>` | `--account`, `--address`, `--auth`, `--name`, `--route`, `--tags` | 临时清单增删改查、标签、导入导出与重复项 |
-| `jsa assets edit <资产>` | `--account`, `--address`, `--auth`, `--name`, `--route`, `--tags` | 临时清单增删改查、标签、导入导出与重复项 |
-| `jsa assets export <文件>` | — | 临时清单增删改查、标签、导入导出与重复项 |
-| `jsa assets get <资产>` | — | 临时清单增删改查、标签、导入导出与重复项 |
-| `jsa assets import <文件>` | — | 临时清单增删改查、标签、导入导出与重复项 |
-| `jsa assets list` | — | 临时清单增删改查、标签、导入导出与重复项 |
-| `jsa assets remove <资产>` | — | 临时清单增删改查、标签、导入导出与重复项 |
-| `jsa assets search <关键词>` | — | 临时清单增删改查、标签、导入导出与重复项 |
-| `jsa assets sync` | — | 无凭据拒绝，模拟 API 分页与账号映射 |
+| `jsa asset add <ID>` | `--account`, `--address`, `--auth`, `--name`, `--route`, `--tags` | 临时清单增删改查、标签、导入导出与重复项 |
+| `jsa asset edit <资产>` | `--account`, `--address`, `--auth`, `--name`, `--route`, `--tags` | 临时清单增删改查、标签、导入导出与重复项 |
+| `jsa asset export <文件>` | — | 临时清单增删改查、标签、导入导出与重复项 |
+| `jsa asset get <资产>` | — | 临时清单增删改查、标签、导入导出与重复项 |
+| `jsa asset import <文件>` | — | 临时清单增删改查、标签、导入导出与重复项 |
+| `jsa asset list` | — | 临时清单增删改查、标签、导入导出与重复项 |
+| `jsa asset remove <资产>` | — | 临时清单增删改查、标签、导入导出与重复项 |
+| `jsa asset search <关键词>` | — | 临时清单增删改查、标签、导入导出与重复项 |
+| `jsa asset sync` | — | 无凭据拒绝，模拟 API 分页与账号映射 |
 | `jsa auth login` | — | 非交互限制、模拟登录与注销、验证挑战 |
 | `jsa auth logout` | — | 非交互限制、模拟登录与注销、验证挑战 |
 | `jsa auth status` | — | 隔离后台登录状态 |
-| `jsa auth verify <任务ID>` | — | 非交互限制、模拟登录与注销、验证挑战 |
 | `jsa completion bash` | `--no-descriptions` | 生成补全脚本，含关闭描述选项 |
 | `jsa completion fish` | `--no-descriptions` | 生成补全脚本，含关闭描述选项 |
 | `jsa completion powershell` | `--no-descriptions` | 生成补全脚本，含关闭描述选项 |
@@ -69,22 +74,23 @@ Windows PowerShell 本地开发版。Cobra 注册树共有 57 个公开命令和
 | `jsa policy reset <资产>` | — | 临时策略、交互限制及模拟授权变更 |
 | `jsa policy set <资产> <readonly\|confirm\|full>` | — | 临时策略、交互限制及模拟授权变更 |
 | `jsa schema` | — | 核对 57 个公开入口 |
-| `jsa sessions connect <资产>` | — | 模拟连接、状态、复用、断开与失败路径 |
-| `jsa sessions disconnect <资产>` | — | 模拟连接、状态、复用、断开与失败路径 |
-| `jsa sessions list` | — | 模拟连接、状态、复用、断开与失败路径 |
-| `jsa sessions status <资产>` | — | 模拟连接、状态、复用、断开与失败路径 |
-| `jsa skills install` | `--agent`, `--apply`, `--client` | 四客户端临时目录与受管技能冲突处理 |
-| `jsa skills list` | `--agent`, `--client` | 四客户端临时目录与受管技能冲突处理 |
-| `jsa skills uninstall` | `--agent`, `--apply`, `--client` | 四客户端临时目录与受管技能冲突处理 |
-| `jsa skills update` | `--agent`, `--apply`, `--client` | 四客户端临时目录与受管技能冲突处理 |
+| `jsa session connect <资产>` | — | 模拟连接、状态、复用、断开与失败路径 |
+| `jsa session disconnect <资产>` | — | 模拟连接、状态、复用、断开与失败路径 |
+| `jsa session list` | — | 模拟连接、状态、复用、断开与失败路径 |
+| `jsa session status <资产>` | — | 模拟连接、状态、复用、断开与失败路径 |
+| `jsa skill install` | `--agent`, `--apply`, `--client` | 四客户端临时目录与受管技能冲突处理 |
+| `jsa skill list` | `--agent`, `--client` | 四客户端临时目录与受管技能冲突处理 |
+| `jsa skill uninstall` | `--agent`, `--apply`, `--client` | 四客户端临时目录与受管技能冲突处理 |
+| `jsa skill update` | `--agent`, `--apply`, `--client` | 四客户端临时目录与受管技能冲突处理 |
 | `jsa ssh trust` | — | 非交互拒绝、模拟首次信任与公钥变化 |
-| `jsa tasks cancel <任务ID>` | — | 隔离任务记录与结果、模拟取消和恢复 |
-| `jsa tasks list` | — | 隔离任务记录与结果、模拟取消和恢复 |
-| `jsa tasks logs <任务ID>` | — | 隔离任务记录与结果、模拟取消和恢复 |
-| `jsa tasks resume <任务ID>` | — | 隔离任务记录与结果、模拟取消和恢复 |
-| `jsa tasks status <任务ID>` | — | 隔离任务记录与结果、模拟取消和恢复 |
+| `jsa task cancel <任务ID>` | — | 隔离任务记录与结果、模拟取消和恢复 |
+| `jsa task list` | — | 隔离任务记录与结果、模拟取消和恢复 |
+| `jsa task logs <任务ID>` | — | 隔离任务记录与结果、模拟取消和恢复 |
+| `jsa task resume <任务ID>` | — | 隔离任务记录与结果、模拟取消和恢复 |
+| `jsa task status <任务ID>` | — | 隔离任务记录与结果、模拟取消和恢复 |
+| `jsa task verify <任务ID>` | — | 非交互限制、模拟登录与注销、验证挑战 |
 | `jsa update` | `--check`, `--force`, `--skills-layout`, `--sync-only` | 本地发布夹具、检查、强制更新、布局切换和回滚 |
-| `jsa version` | — | 版本文本、JSON 与多余参数 |
+| `jsa --version` | — | 版本文本、JSON 与多余参数 |
 
 ## 回归入口
 

@@ -51,29 +51,29 @@ func TestAcceptance(t *testing.T) {
 	call(0, "doctor", "--check-storage")
 	call(0, "doctor")
 	call(0, "auth", "status")
-	call(3, "assets", "sync")
+	call(3, "asset", "sync")
 	call(4, "ssh", "trust")
 	call(0, "policy", "list")
 	call(4, "policy", "reset", "demo")
-	call(0, "sessions", "list")
-	call(0, "sessions", "status", "demo")
-	call(0, "sessions", "disconnect", "demo")
+	call(0, "session", "list")
+	call(0, "session", "status", "demo")
+	call(0, "session", "disconnect", "demo")
 	if call(0, "policy", "get", "demo")["data"] != "readonly" {
 		t.Fatal("默认权限")
 	}
 	call(4, "policy", "set", "demo", "full")
 	call(4, "exec", "demo", "--command", "hostname")
 	call(6, "inspect", "disk", "demo")
-	if len(call(0, "tasks", "list")["data"].([]any)) != 1 {
+	if len(call(0, "task", "list")["data"].([]any)) != 1 {
 		t.Fatal("任务未记录")
 	}
-	rows := call(0, "tasks", "list")["data"].([]any)
+	rows := call(0, "task", "list")["data"].([]any)
 	task := rows[0].(map[string]any)["task_id"].(string)
 	for _, op := range []string{"logs", "status", "resume"} {
-		call(0, "tasks", op, task)
+		call(0, "task", op, task)
 	}
-	call(5, "tasks", "cancel", "missing")
-	call(6, "sessions", "connect", "demo")
+	call(5, "task", "cancel", "missing")
+	call(6, "session", "connect", "demo")
 	call(5, "inspect", "cpu", "missing", "missing", "other")
 	call(4, "exec", "demo", "--sudo", "--script-text", "true")
 	path := filepath.Join(dir, "test script.sh")

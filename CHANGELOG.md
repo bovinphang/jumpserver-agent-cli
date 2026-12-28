@@ -7,8 +7,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.1] - 2026-12-28
+## [2.0.0](https://github.com/bovinphang/jumpserver-agent-cli/compare/v1.2.0...v2.0.0) - 2026-12-28
 
+**Breaking changes**. The old paths have been removed. Update scripts, installed skills and shell completions. Grouped help is available in English and Chinese with new short flags.
+
+| Previous | Replacement |
+|---|---|
+| `jsa version` | `jsa --version` |
+| `jsa assets` | `jsa asset` |
+| `jsa sessions` | `jsa session` |
+| `jsa tasks` | `jsa task` |
+| `jsa skills` | `jsa skill` |
+| `jsa auth verify` | `jsa task verify` |
+
+- Upgrade from 1.x using the original installation channel. Verify with `jsa -v` and browse English help with `jsa --lang en -h`.
 - GitHub Releases now provide six standalone archives and `checksums.txt`. The main npm package and six platform packages remain available through npm with the same installation command.
 - Binaries are unsigned and not notarized. Verify downloaded archives against `checksums.txt`.
 

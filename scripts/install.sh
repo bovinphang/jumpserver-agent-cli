@@ -42,7 +42,7 @@ else hash=$(shasum -a 256 < "$tmp/$name"); fi
 tar -xzf "$tmp/$name" -C "$tmp" jsa
 [ -f "$tmp/jsa" ] && [ ! -L "$tmp/jsa" ] || fail 'Invalid archive'
 chmod 755 "$tmp/jsa"
-actual=$("$tmp/jsa" version)
+actual=$("$tmp/jsa" --version)
 [ "$actual" = "jsa $v" ] || fail 'Version mismatch'
 "$tmp/jsa" doctor --check-storage >/dev/null || fail 'Incompatible local data'
 [ ! -d "$dir/jsa" ] || fail 'Invalid destination'

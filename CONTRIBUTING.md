@@ -17,11 +17,11 @@ cd jumpserver-agent-cli
 git remote add upstream https://github.com/bovinphang/jumpserver-agent-cli.git
 git switch -c fix/asset-sync
 go mod download
-go run ./cmd/jsa version
+go run ./cmd/jsa --version
 go run ./cmd/jsa --help
 ```
 
-Expect `jsa dev` from the source build. To debug a local binary, run `go build -o build/jsa ./cmd/jsa` then `./build/jsa version`. In PowerShell use `go build -o build/jsa.exe ./cmd/jsa` and `.\build\jsa.exe version`. Calling the explicit path avoids picking up a global installation.
+Expect `jsa dev` from the source build. To debug a local binary, run `go build -o build/jsa ./cmd/jsa` then `./build/jsa --version`. In PowerShell use `go build -o build/jsa.exe ./cmd/jsa` and `.\build\jsa.exe --version`. Calling the explicit path avoids picking up a global installation.
 
 The current CLI is written in Go. npm distributes native binaries as version-matched optional dependencies. You can work on Go code without installing the npm package or connecting to JumpServer.
 
@@ -54,9 +54,9 @@ flowchart LR
 
 **Configuration.** Trace `--config` from `cli/root.go` to `config.Load`. The default is `~/.jsa/config.yaml`. Related files such as `assets.yaml` live alongside it. Use a separate temporary directory for fixtures so tests cannot overwrite your inventory.
 
-**Asset sync.** After an authorized API login, `jsa assets sync` sends a sync request through `app.call`. The daemon fetches assets, preserves API bindings by ID, creates missing bindings and retains non-API entries before saving. Test both a repeated sync and a mixed inventory.
+**Asset sync.** After an authorized API login, `jsa asset sync` sends a sync request through `app.call`. The daemon fetches assets, preserves API bindings by ID, creates missing bindings and retains non-API entries before saving. Test both a repeated sync and a mixed inventory.
 
-**Sessions and tasks.** `jsa sessions list` queries live sessions. For a task, follow `daemon.Call` into [server.go](internal/daemon/server.go) and [state.go](internal/daemon/state.go). A session describes a connection. A task ID tracks an operation across verification and status checks.
+**Sessions and tasks.** `jsa session list` queries live sessions. For a task, follow `daemon.Call` into [server.go](internal/daemon/server.go) and [state.go](internal/daemon/state.go). A session describes a connection. A task ID tracks an operation across verification and status checks.
 
 ```mermaid
 flowchart TD
@@ -68,7 +68,7 @@ flowchart TD
   C -->|No| G[Result or error]
 ```
 
-On exit code 7, retain the ID, complete the local prompt or run `jsa auth verify TASK_ID` in a trusted terminal, then `jsa tasks status TASK_ID`. Never retry a change automatically after a disconnect or unknown result.
+On exit code 7, retain the ID, complete the local prompt or run `jsa task verify TASK_ID` in a trusted terminal, then `jsa task status TASK_ID`. Never retry a change automatically after a disconnect or unknown result.
 
 <a id="tests"></a>
 ## Tests and troubleshooting
@@ -119,5 +119,5 @@ Ordinary PRs do not require a tag. Review the [release guide](docs/release.md), 
 
 1. **Prepare.** Check authorization, commit, tag, `package.json` version, both changelogs, CI and security results. In a clean checkout run `goreleaser check` and `goreleaser release --snapshot --skip=publish`. Snapshots are unsuitable for npm publication.
 2. **Verify candidates.** Manual dispatch or a `v*` tag push starts the candidate workflow. Check [archive verification](scripts/verify-release.js), npm packaging and [installation smoke tests](scripts/smoke-release.js) on Linux, macOS and Windows for amd64 and arm64. Record missing native runs as unverified.
-3. **Check the publication gate before pushing.** Only a push of `v1.0.3` currently invokes GitHub publication after smoke tests. Review version guards in both workflows for future releases. Stop if the tag moves or checksums differ. Disclose unsigned artifacts, verify draft attachments and download published files again to check them.
+3. **Check the publication gate before pushing.** Only a push of `v2.0.0` currently invokes GitHub publication after smoke tests. Review version guards in both workflows for future releases. Stop if the tag moves or checksums differ. Disclose unsigned artifacts, verify draft attachments and download published files again to check them.
 4. **Publish npm separately.** After GitHub verification and approval, publish and verify the six platform packages first, then publish the main package with `next` for beta/rc or `latest` for stable releases. On failure retry only the identical verified package. Do not rebuild or overwrite an existing version.

@@ -7,8 +7,20 @@
 格式基于 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，
 版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
-## [1.2.1] - 2026-12-28
+## [2.0.0](https://github.com/bovinphang/jumpserver-agent-cli/compare/v1.2.0...v2.0.0) - 2026-12-28
 
+**破坏性变更**。旧入口已移除，请更新脚本、已安装的 Skills 和 Shell 补全。新版提供中英文分组帮助及高频短参数。
+
+| 旧命令 | 新命令 |
+|---|---|
+| `jsa version` | `jsa --version` |
+| `jsa assets` | `jsa asset` |
+| `jsa sessions` | `jsa session` |
+| `jsa tasks` | `jsa task` |
+| `jsa skills` | `jsa skill` |
+| `jsa auth verify` | `jsa task verify` |
+
+- 从 1.x 升级时请使用原安装渠道。安装后运行 `jsa -v` 核对版本，使用 `jsa --lang zh -h` 查看中文帮助。
 - GitHub Releases 提供六个平台的独立程序和 `checksums.txt`。npm 主包和六个平台包继续通过 npm 分发，安装方式不变。
 - 二进制未签名及公证。请使用 `checksums.txt` 校验独立下载的归档。
 

@@ -20,12 +20,12 @@
 
 | Area | What you can do | Entry point |
 | --- | --- | --- |
-| Inventory | Register, import, search or sync authorized assets | `jsa assets` |
+| Inventory | Register, import, search or sync authorized assets | `jsa asset` |
 | Inspection | Query system, CPU, memory, disk, network and systemd services | `jsa inspect` |
 | Access | Check API identity and manage per-asset permissions | `jsa auth`, `jsa policy` |
-| Operations | Reuse SSH connections and submit authorized commands or scripts | `jsa sessions`, `jsa exec` |
-| Tasks | Check status, read logs or cancel pending work | `jsa tasks` |
-| Integration | Configure clients and discover commands as JSON | `jsa skills`, `jsa mcp`, `jsa schema` |
+| Operations | Reuse SSH connections and submit authorized commands or scripts | `jsa session`, `jsa exec` |
+| Tasks | Check status, read logs or cancel pending work | `jsa task` |
+| Integration | Configure clients and discover commands as JSON | `jsa skill`, `jsa mcp`, `jsa schema` |
 
 ## Architecture
 
@@ -54,26 +54,26 @@ Starting with 1.0.3, use Node.js 20+ with npm optional dependencies enabled. npm
 
 ```sh
 npm install -g @bovinphang/jumpserver-agent-cli
-jsa version
+jsa --version
 ```
 
 ### Download a binary
 
-Choose the matching archive from [Releases](https://github.com/bovinphang/jumpserver-agent-cli/releases). Check its SHA-256 against a trusted `checksums.txt` before extracting. Version 1.0.1 is unsigned and not notarized. Run `.\jsa.exe version` on Windows or `./jsa version` on macOS/Linux, then add the directory to `PATH`. No runtime is required.
+Choose the matching archive from [Releases](https://github.com/bovinphang/jumpserver-agent-cli/releases). Check its SHA-256 against a trusted `checksums.txt` before extracting. Version 2.0.0 is unsigned and not notarized. Run `.\jsa.exe --version` on Windows or `./jsa --version` on macOS/Linux, then add the directory to `PATH`. No runtime is required.
 
 <details>
 <summary>Offline installation and upgrades</summary>
 
-From a trusted source checkout, place all six release archives and `checksums.txt` in `dist/`. Use the script for your platform. The examples target 1.0.1.
+From a trusted source checkout, place all six release archives and `checksums.txt` in `dist/`. Use the script for your platform. The examples target 2.0.0.
 
 ```powershell
 $env:JSA_RELEASE_DIR = (Resolve-Path .\dist).Path
-pwsh -File .\scripts\install.ps1 -Version 1.0.1
+pwsh -File .\scripts\install.ps1 -Version 2.0.0
 ```
 
 ```sh
 export JSA_RELEASE_DIR="$PWD/dist"
-sh scripts/install.sh 1.0.1
+sh scripts/install.sh 2.0.0
 ```
 
 Before upgrading, run `jsa daemon stop` and back up your configuration. Use the same installation channel. See the [release guide](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/docs/release.md).
@@ -88,7 +88,7 @@ Before upgrading, run `jsa daemon stop` and back up your configuration. Use the 
 
 ```sh
 jsa doctor
-jsa assets list
+jsa asset list
 jsa inspect disk production-01
 ```
 
@@ -96,7 +96,7 @@ If the check requests verification, follow the [pending task workflow](#pending)
 
 ### Update the CLI and skills
 
-The update command is available starting in 1.1.0. For earlier versions, first upgrade using the original installation method. For example, global npm users can run `npm install -g @bovinphang/jumpserver-agent-cli@latest`.
+**Migrating from 1.x**. Install 2.0.0 through the original channel. The 1.x updater may fail verification because it calls the removed version command. Run `jsa -v`, then update scripts, skills and shell completions using the [migration table](CHANGELOG.md). For example, global npm users can run `npm install -g @bovinphang/jumpserver-agent-cli@latest`.
 
 ```sh
 jsa update --check --json
@@ -122,9 +122,9 @@ Supported configuration adapters are `codex`, `claude`, `cursor` and `openclaw`.
 Disable any previously installed `jumpserver-agent` skill before enabling the [six bundled skills](https://github.com/bovinphang/jumpserver-agent-cli/tree/main/skills).
 
 ```sh
-jsa skills list
-jsa skills install --client codex
-jsa skills install --client codex --apply
+jsa skill list
+jsa skill install --client codex
+jsa skill install --client codex --apply
 ```
 
 | Skill | Purpose |
@@ -154,7 +154,7 @@ For manual setup, use this stdio server entry in the client's own configuration 
 }
 ```
 
-To remove an integration, preview `jsa skills uninstall --client codex` or `jsa mcp uninstall --client codex`, then repeat with `--apply`.
+To remove an integration, preview `jsa skill uninstall --client codex` or `jsa mcp uninstall --client codex`, then repeat with `--apply`.
 
 <a id="access"></a>
 ## Authentication and permissions
@@ -164,7 +164,7 @@ For API discovery, use HTTPS with an access key, a short-lived token obtained wi
 ```sh
 jsa auth status
 jsa auth login
-jsa assets sync
+jsa asset sync
 ```
 
 | Policy | Local behavior |
@@ -194,28 +194,42 @@ flowchart TD
 
 For a read-only inspection, CLI exit code **7** means the request is pending. Keep `meta.task_id` from the JSON result. Replace `TASK_ID` below with that value.
 
-- **Verification:** follow the terminal prompt or take over in the local browser for MCP. Without a browser, run `jsa auth verify TASK_ID` under the same OS account in a trusted terminal.
+- **Verification:** follow the terminal prompt or take over in the local browser for MCP. Without a browser, run `jsa task verify TASK_ID` under the same OS account in a trusted terminal.
 - **Approval:** you can close the terminal. If no trusted status URL is available, check JumpServer directly.
 - **Unknown outcome:** check the original task and verify the remote state before deciding what to do. Cancellation cannot undo a completed operation.
 
 ```sh
-jsa tasks list
-jsa tasks status TASK_ID --json
+jsa task list
+jsa task status TASK_ID --json
 ```
 
 <a id="commands"></a>
 ## Command reference
+
+### Commands and help
+
+Run `jsa -h` to browse groups and `jsa task --help` or `jsa help task` for subcommands. Help chooses the language from `--lang`, then `JSA_LANG`, then the system locale. Use `zh`, `en` or `auto`. Chinese locales use Chinese and all others default to English. No configuration is required.
+
+| Purpose | Command |
+|---|---|
+| Show the version | `jsa -v` or `jsa --version` |
+| Show Chinese help | `jsa --lang zh -h` |
+| Read a task as JSON | `jsa task status TASK_ID -j` |
+| Limit wait time and reduce output | `jsa asset list -t 10s -q` |
+
+`-j`, `-t` and `-q` correspond to `--json`, `--timeout` and `--quiet`. For `exec`, choose exactly one of `-c` (`--command`), `-f` (`--script`) and `--script-text`. Use `jsa task verify TASK_ID` for local verification and `jsa task resume TASK_ID` to resume an existing task.
+
 
 Use `jsa --help` to browse groups and `jsa inspect --help` to explore a group. Replace sample IDs before running commands.
 
 | Goal | Example |
 | --- | --- |
 | Check the gateway configuration | `jsa doctor` |
-| Find an asset and verify its details | `jsa assets search production` · `jsa assets get production-01` |
-| List connections or disconnect | `jsa sessions list` · `jsa sessions disconnect production-01` |
+| Find an asset and verify its details | `jsa asset search production` · `jsa asset get production-01` |
+| List connections or disconnect | `jsa session list` · `jsa session disconnect production-01` |
 | Inspect memory | `jsa inspect memory production-01` |
 | Run a custom command if permitted | `jsa exec production-01 --command "uptime"` |
-| Review a task | `jsa tasks logs TASK_ID` |
+| Review a task | `jsa task logs TASK_ID` |
 | Check the local daemon | `jsa daemon status` |
 
 <a id="examples"></a>

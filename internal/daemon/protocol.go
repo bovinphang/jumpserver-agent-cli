@@ -121,7 +121,7 @@ func Call(ctx context.Context, c config.Config, q Request) Result {
 	var r Result
 	if json.NewEncoder(conn).Encode(envelope{q, owner(c)}) != nil || json.NewDecoder(io.LimitReader(conn, 16<<20)).Decode(&r) != nil {
 		if waitExpired(ctx) {
-			return Fail("TASK_TIMEOUT", "等待超时，后台任务可能仍在运行，请用 jsa tasks list 核实")
+			return Fail("TASK_TIMEOUT", "等待超时，后台任务可能仍在运行，请用 jsa task list 核实")
 		}
 		return Fail("INTERNAL_ERROR", "后台通信中断，请核实原任务，勿重复提交")
 	}

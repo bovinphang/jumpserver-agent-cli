@@ -18,7 +18,7 @@ import (
 
 func (a *app) inventory(root *cobra.Command) {
 	auth := &cobra.Command{Use: "auth", Short: "管理 JumpServer API 身份"}
-	assets := &cobra.Command{Use: "assets", Short: "管理本地资产登记"}
+	assets := &cobra.Command{Use: "asset", Short: "管理本地资产登记"}
 	gateway := &cobra.Command{Use: "ssh", Short: "管理 SSH 网关信任"}
 	root.AddCommand(auth, assets, gateway)
 	a.add(gateway, "trust", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return a.trustHost(a.cfg) }).Short = "核实并保存 SSH 网关主机公钥"
@@ -30,7 +30,6 @@ func (a *app) inventory(root *cobra.Command) {
 		return a.call(daemon.Request{Op: "logout"})
 	})
 	a.add(auth, "status", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return a.call(daemon.Request{Op: "auth"}) })
-	a.add(auth, "verify <任务ID>", cobra.ExactArgs(1), func(_ *cobra.Command, x []string) daemon.Result { return a.verify(x[0]) })
 	a.add(assets, "sync", cobra.NoArgs, func(*cobra.Command, []string) daemon.Result { return a.call(daemon.Request{Op: "sync"}) })
 	for _, use := range []string{"list", "search <关键词>", "get <资产>", "remove <资产>", "import <文件>", "export <文件>", "add <ID>", "edit <资产>"} {
 		c := a.add(assets, use, cobra.ExactArgs(len(strings.Fields(use))-1), a.assetCommand)

@@ -20,12 +20,12 @@
 
 | 功能 | 用途 | 命令入口 |
 | --- | --- | --- |
-| 资产清单 | 登记、导入、搜索或同步授权资产 | `jsa assets` |
+| 资产清单 | 登记、导入、搜索或同步授权资产 | `jsa asset` |
 | 只读巡检 | 查询系统、CPU、内存、磁盘、网络和 systemd 服务 | `jsa inspect` |
 | 访问控制 | 检查 API 身份，逐资产管理权限 | `jsa auth`、`jsa policy` |
-| 远程操作 | 复用 SSH 连接，提交已授权的命令或脚本 | `jsa sessions`、`jsa exec` |
-| 任务跟踪 | 查状态、读日志、取消等待中的任务 | `jsa tasks` |
-| 工具集成 | 配置客户端，以 JSON 查看命令 | `jsa skills`、`jsa mcp`、`jsa schema` |
+| 远程操作 | 复用 SSH 连接，提交已授权的命令或脚本 | `jsa session`、`jsa exec` |
+| 任务跟踪 | 查状态、读日志、取消等待中的任务 | `jsa task` |
+| 工具集成 | 配置客户端，以 JSON 查看命令 | `jsa skill`、`jsa mcp`、`jsa schema` |
 
 ## 系统架构
 
@@ -54,26 +54,26 @@ flowchart LR
 
 ```sh
 npm install -g @bovinphang/jumpserver-agent-cli
-jsa version
+jsa --version
 ```
 
 ### 直接下载二进制
 
-从 [Releases](https://github.com/bovinphang/jumpserver-agent-cli/releases) 选择对应平台的归档，解压前用可信来源的 `checksums.txt` 核对 SHA-256。1.0.1 未签名或公证。Windows 运行 `.\jsa.exe version`，macOS/Linux 运行 `./jsa version`，再将程序目录加入 `PATH`。无需另装语言运行时。
+从 [Releases](https://github.com/bovinphang/jumpserver-agent-cli/releases) 选择对应平台的归档，解压前用可信来源的 `checksums.txt` 核对 SHA-256。2.0.0 未签名或公证。Windows 运行 `.\jsa.exe --version`，macOS/Linux 运行 `./jsa --version`，再将程序目录加入 `PATH`。无需另装语言运行时。
 
 <details>
 <summary>离线安装与升级</summary>
 
-在可信源码目录中，将同一版本的六个归档及 `checksums.txt` 放入 `dist/`，选择对应平台的安装脚本。以下以 1.0.1 为例。
+在可信源码目录中，将同一版本的六个归档及 `checksums.txt` 放入 `dist/`，选择对应平台的安装脚本。以下以 2.0.0 为例。
 
 ```powershell
 $env:JSA_RELEASE_DIR = (Resolve-Path .\dist).Path
-pwsh -File .\scripts\install.ps1 -Version 1.0.1
+pwsh -File .\scripts\install.ps1 -Version 2.0.0
 ```
 
 ```sh
 export JSA_RELEASE_DIR="$PWD/dist"
-sh scripts/install.sh 1.0.1
+sh scripts/install.sh 2.0.0
 ```
 
 升级前运行 `jsa daemon stop` 并备份配置，沿用原安装渠道。参阅[发布指南](https://github.com/bovinphang/jumpserver-agent-cli/blob/main/docs/release.md)。
@@ -88,7 +88,7 @@ sh scripts/install.sh 1.0.1
 
 ```sh
 jsa doctor
-jsa assets list
+jsa asset list
 jsa inspect disk production-01
 ```
 
@@ -96,7 +96,7 @@ jsa inspect disk production-01
 
 ### 更新 CLI 和技能
 
-从 1.1.0 起可使用更新命令。旧版用户请先通过原安装渠道升级。例如，全局 npm 用户可运行 `npm install -g @bovinphang/jumpserver-agent-cli@latest`。
+**从 1.x 迁移**。请通过原安装渠道安装 2.0.0。旧版 `jsa update` 依赖已移除的版本命令，可能无法确认升级。安装后运行 `jsa -v`，按[迁移表](CHANGELOG.zh-CN.md)更新脚本、Skills 和 Shell 补全。例如，全局 npm 用户可运行 `npm install -g @bovinphang/jumpserver-agent-cli@latest`。
 
 ```sh
 jsa update --check --json
@@ -122,9 +122,9 @@ jsa update --skills-layout separate
 启用[六项内置技能](https://github.com/bovinphang/jumpserver-agent-cli/tree/main/skills)前，请停用此前安装的 `jumpserver-agent` 技能。
 
 ```sh
-jsa skills list
-jsa skills install --client codex
-jsa skills install --client codex --apply
+jsa skill list
+jsa skill install --client codex
+jsa skill install --client codex --apply
 ```
 
 | 技能 | 用途 |
@@ -154,21 +154,21 @@ jsa mcp status --client codex
 }
 ```
 
-移除集成时，先用 `jsa skills uninstall --client codex` 或 `jsa mcp uninstall --client codex` 预览，确认后加上 `--apply` 再执行。
+移除集成时，先用 `jsa skill uninstall --client codex` 或 `jsa mcp uninstall --client codex` 预览，确认后加上 `--apply` 再执行。
 
 <a id="access"></a>
 ## 身份认证与权限管理
 
 交互式 `jsa init` 在输入 API 凭据前检查 HTTPS 证书。遇到未知签发机构或地址不匹配时，请通过独立渠道向管理员核对完整的 SHA-256 证书指纹，无法核实时请选择取消。确认后，当前服务使用 `server.tls_sha256` 固定该证书，替代系统对签发机构和主机名的验证。证书更换后连接将被阻止，请重新核实并更新该字段（64 位大写十六进制，无分隔符），再运行 `jsa init` 重启后台。
 
-API 资产只有一个授权账号时，`jsa assets get` 和 `jsa inspect disk` 可直接使用资产 UUID。多个账号时，先运行 `jsa assets search <UUID>`，再使用完整的 `UUID:账号名称`。名称含空格时请用引号包裹完整 ID。
+API 资产只有一个授权账号时，`jsa asset get` 和 `jsa inspect disk` 可直接使用资产 UUID。多个账号时，先运行 `jsa asset search <UUID>`，再使用完整的 `UUID:账号名称`。名称含空格时请用引号包裹完整 ID。
 
 API 自动发现使用 HTTPS，可选择 Access Key、账号密码换取短期 Token 或已有 Token。请在本人终端登录。同步时会更新 API 资产并保留手动登记的条目。只使用手动登记的 SSH 资产可跳过这一步。
 
 ```sh
 jsa auth status
 jsa auth login
-jsa assets sync
+jsa asset sync
 ```
 
 | 策略 | 本机行为 |
@@ -198,28 +198,42 @@ flowchart TD
 
 只读巡检返回退出码 **7** 时，请求仍在等待处理。保留 JSON 结果中的 `meta.task_id`，用它替换下文的 `TASK_ID`。
 
-- **等待验证**：按终端提示操作，MCP 调用可在本机浏览器接手。无浏览器时，在同一系统账号的可信终端运行 `jsa auth verify TASK_ID`。
+- **等待验证**：按终端提示操作，MCP 调用可在本机浏览器接手。无浏览器时，在同一系统账号的可信终端运行 `jsa task verify TASK_ID`。
 - **等待审批**：可以关闭终端。缺少可信查询地址时，直接到 JumpServer 核实。
 - **结果未知**：先查询原任务并核实远端状态，再决定下一步。取消任务无法撤销已经执行的操作。
 
 ```sh
-jsa tasks list
-jsa tasks status TASK_ID --json
+jsa task list
+jsa task status TASK_ID --json
 ```
 
 <a id="commands"></a>
 ## 命令速查
+
+### 命令与帮助
+
+运行 `jsa -h` 查看分组命令，使用 `jsa task --help` 或 `jsa help task` 查看子命令。帮助按 `--lang`、`JSA_LANG`、系统语言的顺序选择语言。支持 `zh`、`en`、`auto`，中文系统显示中文，其他环境默认英文。无需初始化。
+
+| 用途 | 命令 |
+|---|---|
+| 查看版本 | `jsa -v` 或 `jsa --version` |
+| 查看英文帮助 | `jsa --lang en -h` |
+| 查询任务 JSON | `jsa task status TASK_ID -j` |
+| 等待上限与精简输出 | `jsa asset list -t 10s -q` |
+
+`-j`、`-t`、`-q` 分别对应 `--json`、`--timeout`、`--quiet`。`exec` 的 `-c`（`--command`）、`-f`（`--script`）和 `--script-text` 三选一。用 `jsa task verify TASK_ID` 在本人终端验证，`jsa task resume TASK_ID` 接手已有任务。
+
 
 用 `jsa --help` 查看命令分组，用 `jsa inspect --help` 查看组内命令。运行前替换示例 ID。
 
 | 目标 | 命令示例 |
 | --- | --- |
 | 检查网关配置 | `jsa doctor` |
-| 搜索资产并核实详情 | `jsa assets search production` · `jsa assets get production-01` |
-| 列出连接或断开指定连接 | `jsa sessions list` · `jsa sessions disconnect production-01` |
+| 搜索资产并核实详情 | `jsa asset search production` · `jsa asset get production-01` |
+| 列出连接或断开指定连接 | `jsa session list` · `jsa session disconnect production-01` |
 | 检查内存 | `jsa inspect memory production-01` |
 | 在策略允许时执行自定义命令 | `jsa exec production-01 --command "uptime"` |
-| 查看任务日志 | `jsa tasks logs TASK_ID` |
+| 查看任务日志 | `jsa task logs TASK_ID` |
 | 查看本地守护进程状态 | `jsa daemon status` |
 
 <a id="examples"></a>
